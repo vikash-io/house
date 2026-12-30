@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>House study · Local preview</title>
+<style>
+body{margin:0;background:#f3f1eb;color:#183c39;font:15px system-ui;overflow:hidden}
+canvas{display:block}header,footer{position:fixed;left:4%;right:4%;display:flex;gap:12px;align-items:center;flex-wrap:wrap;pointer-events:none}
+header{top:5%}footer{bottom:5%;font-size:13px}strong{margin-right:auto}small{display:block;text-transform:uppercase;letter-spacing:.18em;margin-bottom:5px;font-size:10px}
+button,label{pointer-events:auto;cursor:pointer;background:white;color:inherit;font:inherit;border:1px solid #183c3933;border-radius:30px;padding:10px 18px}
+label{background:#183c39;color:white}output{margin-left:auto} 
+</style>
+<header><strong><small>Local 3D preview</small><span id="name">Loading sample…</span></strong><button id="reset">Reset view</button><label>Open GLB<input type="file" hidden accept=".glb"></label></header>
+<footer>Drag to orbit · Scroll to zoom · Right-drag to pan<output></output></footer>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)); document.body.append(renderer.domElement);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(40,1,.01,1000);
+const controls=new OrbitControls(camera,renderer.domElement);
+const sun=new T.DirectionalLight(0xfff3dd,2.3); sun.position.set(4,8,5);
+scene.add(new T.HemisphereLight(0xfffaff,0xd5c9b8,2),sun);
+function draw(){renderer.render(scene,camera)}
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);draw()}
+onresize=resize;resize(); controls.addEventListener('change',draw);
+let model; const status=document.querySelector('output');
+async function load(data,name){
+ try{
+ const manager=new T.LoadingManager();
+ manager.setURLModifier(url=>{if(!/^(blob:|data:)/.test(url))throw Error('Use a self-contained GLB');return url});
+ const gltf=await new GLTFLoader(manager).parseAsync(data,'');
+ const box=new T.Box3().setFromObject(gltf.scene),s=box.getSize(new T.Vector3());
+ if(!s.length())throw Error('No model geometry');
+ if(model){scene.remove(model);model.traverse(o=>{o.geometry?.dispose();for(const m of [].concat(o.material||[])){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose()}})}
+ model=gltf.scene;scene.add(model);
+ box.getCenter(controls.target);
+ const r=s.length()*.58/Math.sin(Math.min(camera.fov*Math.PI/360,Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect)));
+ camera.position.set(.8,.92,1.25).setLength(r).add(controls.target);
+ camera.near=r/10000;camera.far=r*100;camera.updateProjectionMatrix();controls.update();controls.saveState();draw();
+ document.querySelector('#name').textContent=name;
+ status.textContent=[s.x,s.z,s.y].map(n=>n.toFixed(2)).join(' × ')+' m';
+ }catch(e){status.textContent=e.message}
+}
+document.querySelector('#reset').onclick=()=>controls.reset();
+document.querySelector('input').onchange=async e=>{const f=e.target.files[0];if(f)await load(await f.arrayBuffer(),f.name)};
+load(await (await fetch('sample.glb')).arrayBuffer(),'Sample room');
+</script></html>

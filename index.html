@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Arugampalayam · House tour</title>
+<style>
+*{box-sizing:border-box}body{height:100dvh;margin:0;background:linear-gradient(#aec8d6,#f8f3e8);font:14px system-ui;color:white;overflow:hidden}
+#space,#photo{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#photo{object-fit:contain;background:#181915}#space{cursor:grab}#space:active{cursor:grabbing}
+header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 3vw;pointer-events:none;flex-wrap:wrap}
+header{top:0;background:linear-gradient(#141912a6,transparent);padding-bottom:50px}
+footer{bottom:0;background:linear-gradient(transparent,#141912ae);padding-top:54px}
+nav,section,aside,#transport{display:flex;align-items:center;gap:3px;background:#1a2623eb;backdrop-filter:blur(10px);padding:5px;border-radius:28px;pointer-events:auto;box-shadow:0 4px 22px #0002;border:1px solid #fff2}
+button,a,select{background:none;color:inherit;font:inherit;border:none;padding:10px 13px;cursor:pointer;text-decoration:none;border-radius:22px;white-space:nowrap}
+button:hover,a:hover{background:#ffffff21}button[aria-pressed=true],select{background:#f8f3e9;color:#26342d}select:hover{background:white}
+strong{font:clamp(22px,2.4vw,34px) Georgia;letter-spacing:-.6px;text-shadow:0 1px 5px #0005}small{font:10px system-ui;letter-spacing:2.6px;text-transform:uppercase;display:block;margin-bottom:4px}
+output{font-size:13px;text-shadow:0 1px 4px #000;text-align:right;max-width:42vw}#load{position:fixed;top:46%;width:100%;text-align:center;color:#253d32}
+[hidden]{display:none!important}#mapPanel{position:fixed;left:3vw;bottom:108px;padding:14px;border-radius:16px;flex-direction:column;font-size:12px}
+#mapPanel canvas{width:155px;height:207px}#transport{position:fixed;left:50%;transform:translateX(-50%);bottom:95px;width:min(92vw,540px);padding:6px 12px;font-variant-numeric:tabular-nums}
+input[type=range]{flex:1;min-width:46px;accent-color:#f3bc73;cursor:pointer}
+#auto{color:#172820;background:#fad7a4;font-weight:600}#depth[aria-pressed=true]{color:#f6d19c;background:#fff1}
+#transport span{font-size:12px;padding:0 6px}#prev,#next{font-size:19px;padding:6px 11px}
+#mapPanel span{letter-spacing:1.5px;text-transform:uppercase;font-size:10px}
+@media(max-width:960px){header,footer{justify-content:center;padding:12px}header{padding-bottom:36px}strong{width:100%;text-align:center;font-size:22px}button,a,select{padding:9px 10px;font-size:13px}output{text-align:center;font-size:12px;max-width:95vw;width:100%}#transport{bottom:105px}#mapPanel{bottom:168px}#mapPanel canvas{width:108px;height:144px}}
+@media(max-width:560px){nav{max-width:98vw;overflow:auto}button,a,select{padding:9px 7px;font-size:12px}#prev,#next{padding:4px 6px}select{max-width:36vw}header,footer{gap:7px}#mapPanel{padding:7px}#mapPanel canvas{width:94px;height:125px}#transport{bottom:98px}}
+@media(max-height:510px){small,output,#mapPanel{display:none}header,footer{padding:6px;justify-content:space-between}strong{display:none}#transport{bottom:66px}}
+body:not(.ready) :is(header,footer){visibility:hidden}
+#load{font:500 15px system-ui}#load button,#load a{background:#233831;color:white}
+#suiteNav{margin-top:10px;padding:3px;gap:1px}
+#suiteNav button{font-size:12px;padding:7px 13px}
+strong{display:flex;flex-direction:column;align-items:flex-start}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #ffd69d;outline-offset:2px}
+#mapPanel{border-radius:14px;pointer-events:none}
+#transport:not([hidden])~footer output{display:none}
+@media(max-width:960px){strong{align-items:center}#suiteNav{margin:5px 0 0}header{gap:6px}}
+@media(max-width:560px){header,footer{padding-inline:4px}#suiteNav button{padding:6px 10px}#mapPanel{bottom:120px}#transport{bottom:78px}#transport span{font-size:10px}#mapPanel canvas{width:112px;height:150px}}
+@media(max-height:510px){strong{display:none}#mapPanel:not([hidden]){display:flex;bottom:68px;left:8px;padding:5px}#mapPanel canvas{width:88px;height:118px}#transport{bottom:61px;max-width:55vw}}
+#chapter{color:#ffda9d}
+#transport span{white-space:nowrap}
+@media(min-width:961px){#suiteNav button{font-size:13px}#suiteNav{margin-top:12px}}
+@media(max-width:800px){body:has(#transport:not([hidden])) #mapPanel{bottom:150px}}
+@media(max-height:510px){body:has(#transport:not([hidden])) #mapPanel{bottom:68px}}
+@media(max-width:410px){#transport{padding:5px;width:96vw}#transport button{padding-inline:6px}#transport span{padding:0 2px}}
+@media(max-width:580px){#suiteNav button{font-size:11px;padding:7px 5px}}
+</style>
+<canvas id="space"></canvas><img id="photo" hidden alt="Blender render"><div id="load" role="status">Opening the house…</div>
+<header><strong><small>Arugampalayam</small><span id="title">House tour</span><nav id="suiteNav" aria-label="Upper suite" hidden><button data-room="Studio">Bedroom</button><button data-room="Wardrobe">Wardrobe</button><button data-room="Dressing">Dressing</button><button data-room="Ensuite">Bath</button><button id="curtains" aria-pressed="false" hidden>Curtains</button></nav></strong>
+<nav><button id="live" aria-pressed="true">Walk</button><button id="pano" aria-pressed="false">360°</button><button id="still">Render</button><button id="depth" aria-pressed="true" title="Toggle contact shadows">Shadows</button><button id="reset">Reset</button><a href="import.html">Open GLB</a></nav></header>
+<aside id="mapPanel" hidden><span></span><canvas width="200" height="268" aria-label="Model floor plan with position and facing direction"></canvas></aside>
+<div id="transport" hidden><button id="play">Pause</button><button id="chapter" title="Jump to the upper bedroom" aria-label="Jump to the upper bedroom">Suite</button><input type="range" aria-label="Walk time" min="0" step=".1" max="115" value="0"><span>0:00 / 1:55</span><button id="end">Exit</button></div>
+<footer><section><button id="auto">▶ Guided walk</button><button id="prev" aria-label="Previous view">←</button><select aria-label="Room"></select><button id="next" aria-label="Next view">→</button><button id="map" aria-pressed="false">Map</button></section><output></output></footer>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+<script type="module" src="experience.js"></script></html>
