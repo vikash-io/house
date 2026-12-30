@@ -351,7 +351,9 @@ const load=$('#load')
 async function fetchScene(){
  if(typeof DecompressionStream==='function'){
   try{
-   const response=await fetch('assets/scene-4f7ada4f6956953a.bin')
+   const response=await window.houseScene
+   delete window.houseScene
+   if(!response)throw Error('Scene unavailable')
    if(!response.ok)throw Error('Scene HTTP '+response.status)
    let loaded=0
    const stream=response.body.pipeThrough(new TransformStream({

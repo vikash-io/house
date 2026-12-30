@@ -4,11 +4,26 @@
 <link rel="preload" as="fetch" href="views.json" crossorigin>
 <link rel="preload" as="image" href="assets/lighting-9d68a138f0c8bb25.webp" crossorigin type="image/webp">
 <script>
+// Browsers can skip HTTP caching for large assets. Keep one versioned
+// compressed response when storage is available, and stream the first visit.
 if(typeof DecompressionStream==='function'){
- const link=document.createElement('link')
- link.rel='preload';link.as='fetch';link.crossOrigin='anonymous'
- link.href='assets/scene-4f7ada4f6956953a.bin'
- document.head.append(link)
+ const path='assets/scene-4f7ada4f6956953a.bin'
+ window.houseScene=(async()=>{
+  let cache
+  try{
+   cache=await caches.open('arugampalayam-scene-v1')
+   const saved=await cache.match(path)
+   if(saved)return saved
+  }catch{ /* Private browsing and storage restrictions still allow Walk. */ }
+  const response=await fetch(path,{priority:'low'})
+  if(cache&&response.ok){
+   cache.put(path,response.clone()).then(async()=>{
+    const current=new URL(path,location.href).href
+    for(const key of await cache.keys())if(key.url!==current)await cache.delete(key)
+   }).catch(()=>{})
+  }
+  return response
+ })().catch(()=>null)
 }
 if(!location.search){
  const link=document.createElement('link')
