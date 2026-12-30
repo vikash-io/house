@@ -2,7 +2,7 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,"><title>Arugampalayam · House tour</title>
 <link rel="preload" as="fetch" href="views.json" crossorigin>
-<link rel="preload" as="image" href="assets/lighting-9d68a138f0c8bb25.webp" crossorigin type="image/webp">
+<link rel="preload" fetchpriority="low" as="image" href="assets/lighting-9d68a138f0c8bb25.webp" crossorigin type="image/webp">
 <script>
 // Browsers can skip HTTP caching for large assets. Keep one versioned
 // compressed response when storage is available, and stream the first visit.
@@ -17,10 +17,10 @@ if(typeof DecompressionStream==='function'){
   }catch{ /* Private browsing and storage restrictions still allow Walk. */ }
   const response=await fetch(path,{priority:'low'})
   if(cache&&response.ok){
-   cache.put(path,response.clone()).then(async()=>{
+   try{cache.put(path,response.clone()).then(async()=>{
     const current=new URL(path,location.href).href
     for(const key of await cache.keys())if(key.url!==current)await cache.delete(key)
-   }).catch(()=>{})
+   }).catch(()=>{})}catch{ /* Keep the network response if caching is unavailable. */ }
   }
   return response
  })().catch(()=>null)
@@ -92,4 +92,4 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #ffd
 <link rel="modulepreload" href="suite.js">
 <link rel="modulepreload" href="walk.js">
 <link rel="modulepreload" href="scene.js">
-<script type="module" src="experience.js"></script></html>
+<script type="module" src="experience.js?v=f7f0dbf8ef4a"></script></html>
