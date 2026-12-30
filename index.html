@@ -1,6 +1,22 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,"><title>Arugampalayam · House tour</title>
+<link rel="preload" as="fetch" href="views.json" crossorigin>
+<link rel="preload" as="image" href="assets/lighting-9d68a138f0c8bb25.webp" crossorigin type="image/webp">
+<script>
+if(typeof DecompressionStream==='function'){
+ const link=document.createElement('link')
+ link.rel='preload';link.as='fetch';link.crossOrigin='anonymous'
+ link.href='assets/scene-4f7ada4f6956953a.bin'
+ document.head.append(link)
+}
+if(!location.search){
+ const link=document.createElement('link')
+ link.rel='preload';link.as='image';link.crossOrigin='anonymous'
+ link.fetchPriority='high';link.href='panoramas/Arrival.jpg'
+ document.head.append(link)
+}
+</script>
 <style>
 *{box-sizing:border-box}body{height:100dvh;margin:0;background:linear-gradient(#aec8d6,#f8f3e8);font:14px system-ui;color:white;overflow:hidden}
 #space,#photo{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
@@ -40,6 +56,9 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #ffd
 @media(max-height:510px){body:has(#transport:not([hidden])) #mapPanel{bottom:68px}}
 @media(max-width:410px){#transport{padding:5px;width:96vw}#transport button{padding-inline:6px}#transport span{padding:0 2px}}
 @media(max-width:580px){#suiteNav button{font-size:11px;padding:7px 5px}}
+#load{top:auto;bottom:max(7vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:85vw;background:#192521ee;color:#fff;padding:14px 22px 17px;border-radius:14px;overflow:hidden;box-shadow:0 5px 24px #0002;font-size:14px;pointer-events:none}
+#load button,#load a{pointer-events:auto}
+#load:after{content:"";position:absolute;left:0;bottom:0;background:#ffcc83;height:3px;width:var(--progress,2%);transition:width .2s}
 </style>
 <canvas id="space"></canvas><img id="photo" hidden alt="Blender render"><div id="load" role="status">Opening the house…</div>
 <header><strong><small>Arugampalayam</small><span id="title">House tour</span><nav id="suiteNav" aria-label="Upper suite" hidden><button data-room="Studio">Bedroom</button><button data-room="Wardrobe">Wardrobe</button><button data-room="Dressing">Dressing</button><button data-room="Ensuite">Bath</button><button id="curtains" aria-pressed="false" hidden>Curtains</button></nav></strong>
@@ -48,4 +67,14 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #ffd
 <div id="transport" hidden><button id="play">Pause</button><button id="chapter" title="Jump to the upper bedroom" aria-label="Jump to the upper bedroom">Suite</button><input type="range" aria-label="Walk time" min="0" step=".1" max="115" value="0"><span>0:00 / 1:55</span><button id="end">Exit</button></div>
 <footer><section><button id="auto">▶ Guided walk</button><button id="prev" aria-label="Previous view">←</button><select aria-label="Room"></select><button id="next" aria-label="Next view">→</button><button id="map" aria-pressed="false">Map</button></section><output></output></footer>
 <script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+<link rel="modulepreload" href="vendor/three/build/three.core.js">
+<link rel="modulepreload" href="vendor/three/build/three.module.js">
+<link rel="modulepreload" href="vendor/three/examples/jsm/controls/OrbitControls.js">
+<link rel="modulepreload" href="ambient.js">
+<link rel="modulepreload" href="finishes.js">
+<link rel="modulepreload" href="immersion.js">
+<link rel="modulepreload" href="journey.js">
+<link rel="modulepreload" href="suite.js">
+<link rel="modulepreload" href="walk.js">
+<link rel="modulepreload" href="scene.js">
 <script type="module" src="experience.js"></script></html>

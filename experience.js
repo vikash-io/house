@@ -5,7 +5,7 @@ import {ambient} from './ambient.js'
 import {hinges,stairs} from './walk.js'
 import {daylight,surface,roomLight} from './finishes.js'
 import * as T from 'three'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {unpack} from './scene.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 const $=q=>document.querySelector(q), menu=$('select'), canvas=$('#space'), hint=$('output')
@@ -126,7 +126,8 @@ function size(){
  camera.aspect=innerWidth/innerHeight
  renderer.setSize(innerWidth,innerHeight)
  composite?.setSize(innerWidth,innerHeight)
- if(views){fov();draw()}
+ if(views)fov()
+ draw()
 }
 size()
 function assemble(model){
@@ -136,7 +137,8 @@ function assemble(model){
  doors=hinges(model,scene)
  collide=barriers(model)
  for(const d of scene.children)if(d.isGroup)d.traverse(part=>{
-  if(part.isMesh)surface(part.material,atlas)
+  // Door meshes survive batching. Detach their small arrays from the scene buffer.
+  if(part.isMesh){part.geometry=part.geometry.clone();surface(part.material,atlas)}
  })
  model.traverse(o=>{
   if(!o.isMesh)return
@@ -225,7 +227,7 @@ function step(delta){
  selectView()
 }
 canvas.onpointerdown=e=>{
- if(plan||still||!e.isPrimary||e.button!==0)return
+ if((loading&&!preview)||plan||still||!e.isPrimary||e.button!==0)return
  if(guiding)leave()
  walkTarget=null
  canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,e.pointerId]
@@ -247,6 +249,7 @@ function resumeWalk(){
  depthButton.hidden=false;leave();reflectRoom(menu.value);fov();draw()
 }
 canvas.ondblclick=e=>{
+ if(loading)return
  if(plan||still)return
  if(panoramic){resumeWalk();return}
  ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera)
@@ -340,21 +343,71 @@ function frame(t){
  }
  requestAnimationFrame(frame)
 }
+const mode=new URLSearchParams(location.search)
+const initial=mode.get('room')==='Workspace'?'Wardrobe':
+ Object.hasOwn(labels,mode.get('room'))?mode.get('room'):'Arrival'
+let preview=false,loading=true
+const load=$('#load')
+async function fetchScene(){
+ if(typeof DecompressionStream==='function'){
+  try{
+   const response=await fetch('assets/scene-4f7ada4f6956953a.bin')
+   if(!response.ok)throw Error('Scene HTTP '+response.status)
+   let loaded=0
+   const stream=response.body.pipeThrough(new TransformStream({
+    transform(chunk,controller){
+     loaded+=chunk.byteLength
+     load.style.setProperty('--progress',Math.min(100,loaded/7475442*100)+'%')
+     controller.enqueue(chunk)
+    }
+   })).pipeThrough(new DecompressionStream('gzip'))
+   return unpack(await new Response(stream).arrayBuffer())
+  }catch(error){console.warn('Using original GLB',error)}
+ }
+ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js')
+ const {scene:model}=await new GLTFLoader().loadAsync('HouseTour.glb')
+ restoreNames(model)
+ return model
+}
+// Start with the real full-resolution panorama at the requested stop. Keep
+// the user's rotation when the walk model takes over.
+async function previewRoom(data){
+ const [pos,target,lens]=data[initial]
+ if(!lens||mode.has('guide')||mode.has('render')||mode.has('360'))return
+ if(!await sphere.show(initial)||!loading)return
+ camera.rotation.order='YXZ'
+ camera.position.copy(point(pos));camera.lookAt(point(target))
+ camera.fov=T.MathUtils.clamp(2*Math.atan(18/lens/camera.aspect)*180/Math.PI,56,87)
+ camera.updateProjectionMatrix()
+ preview=true
+ load.textContent='Drag to look around · Loading Walk'
+ const repaint=()=>{
+  if(!loading)return
+  if(dirty){sphere.render(renderer,camera);dirty=false}
+  requestAnimationFrame(repaint)
+ }
+ repaint()
+ performance.mark('panorama-ready')
+}
 try{
- $('#load').textContent='Loading house and lighting…'
- const loader=new GLTFLoader()
- const [data,glb,texture]=await Promise.all([
-  fetch('views.json').then(r=>r.json()),
-  loader.loadAsync('HouseTour.glb',e=>{
-   if(e.total)$('#load').textContent='Loading house · '+Math.round(e.loaded/e.total*100)+'%'
-  }),
-  new T.TextureLoader().loadAsync('lighting.png')
+ window.onresize=size
+ const viewData=fetch('views.json').then(r=>r.json())
+ const mapReady=locator(panel).catch(()=>null)
+ viewData.then(previewRoom).catch(()=>{})
+ const textures=new T.TextureLoader()
+ const [data,model,texture]=await Promise.all([
+  viewData,fetchScene(),
+  textures.loadAsync('assets/lighting-9d68a138f0c8bb25.webp').catch(()=>textures.loadAsync('lighting.png'))
  ])
- $('#load').textContent='Preparing rooms…'
- restoreNames(glb.scene)
+ load.textContent='Preparing rooms…'
  atlas=texture;atlas.flipY=false;atlas.generateMipmaps=false;atlas.minFilter=T.LinearFilter;atlas.needsUpdate=true
- assemble(glb.scene);views=data
- try{drawMap=await locator(panel)}catch{ $('#map').disabled=true;$('#map').title='Plan unavailable' }
+ assemble(model);views=data
+ $('#map').disabled=true
+ mapReady.then(map=>{
+  drawMap=map
+  if(map)$('#map').disabled=false
+  else $('#map').title='Plan unavailable'
+ })
  for(const button of suiteNav.querySelectorAll('[data-room]'))button.onclick=()=>{menu.value=button.dataset.room;selectView()}
  slider.max=duration
  $('#auto').onclick=()=>start();$('#end').onclick=leave;$('#play').onclick=toggle
@@ -383,12 +436,16 @@ try{
  }
  window.onkeyup=e=>keys.delete(e.key.toLowerCase())
  window.onblur=()=>{drag=null;walkTarget=null;keys.clear();velocity.set(0,0,0);if(guiding)play(false)}
- window.onresize=size
- const mode=new URLSearchParams(location.search)
- if(mode.get('room')==='Workspace')menu.value='Wardrobe'
- if(labels[mode.get('room')])menu.value=mode.get('room')
+ loading=false
+ const rotation=preview?camera.rotation.clone():null
+ const previewFov=camera.fov
+ menu.value=initial
  if(mode.has('360'))panoramic=true
  else if(mode.has('render'))still=true
  if(mode.has('guide'))start(mode.get('room')==='Studio'?52:0);else selectView()
+ if(rotation){
+  camera.rotation.copy(rotation)
+  camera.fov=previewFov;camera.updateProjectionMatrix()
+ }
  frame(performance.now());$('#load').remove();document.body.classList.add('ready')
-}catch(e){$('#load').textContent='Unable to open model. '+e.message;const retry=document.createElement('button');retry.textContent='Retry';retry.onclick=()=>location.reload();$('#load').append(retry);console.error(e)}
+}catch(e){loading=false;$('#load').textContent='Unable to open model. '+e.message;const retry=document.createElement('button');retry.textContent='Retry';retry.onclick=()=>location.reload();$('#load').append(retry);console.error(e)}
